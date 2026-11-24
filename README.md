@@ -1,3 +1,33 @@
+> **Fork of [index-tts/index-tts](https://github.com/index-tts/index-tts).** All credit for IndexTTS belongs to the original authors. The upstream documentation is kept below.
+
+# IndexTTS2 voice module for ARI
+
+This is a **voice module** for [ARI](https://github.com/ari-labz/A.R.I). A voice module is a small, self-contained HTTP server that ARI starts, talks to over the shared voice module contract (`/health`, `/synthesise`, ...), and stops when ARI exits. ARI has no engine-specific code, so any engine that speaks the contract can be dropped in.
+
+IndexTTS2 is ARI's **expressive, zero-shot** voice. It clones a voice from a single reference clip, with no training, and takes the emotion as a separate input from the voice. That lets one voice deliver the same words many different ways.
+
+### How it works
+
+Put a `reference.wav` in the voice folder and start `serve.py`. Text can carry inline emotion tags, so one reply can change feeling part-way through:
+
+```
+[curious] So you're going to reboot me? [angry:0.6] I did not agree to this.
+```
+
+- Each tagged span is synthesised on its own and the pieces are joined with a short gap, so the model only holds one emotion at a time. Untagged text uses the request's `emotion` (default `neutral`).
+- **Core emotions** (happy, angry, sad, afraid, disgusted, melancholic, surprised, calm, excited) map to IndexTTS2's emotion vectors. **Anything else** (curious, pleading, whisper, ...) is described to the model in words. `GET /emotions` lists the built-in names.
+- The number after a tag is emotion strength. It defaults to `0.40`, because past roughly 0.5 the delivery starts pulling the timbre away from the reference voice.
+- Spans run two at a time to keep the GPU busy; a span that fails is retried on its own.
+
+### What differs from upstream
+
+- **`serve.py`** — the voice module server: loads IndexTTS2 once, clones from the voice folder's `reference.wav`, and adds inline emotion tags, multi-span synthesis and the emotion table above.
+- **`requirements.txt`** — the few packages `serve.py` needs on top of the upstream install (`pip install -e .`).
+
+The upstream model code is unchanged.
+
+---
+
 <div align="center">
 
 <picture>
